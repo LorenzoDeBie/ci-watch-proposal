@@ -25,6 +25,7 @@ import { mSource, msg, T, Var } from "gt-react";
 import {
   CircleDashedIcon,
   CircleStopIcon,
+  EyeIcon,
   GitBranchIcon,
   MessageCircleIcon,
   ShieldQuestionIcon,
@@ -279,8 +280,8 @@ function backgroundWorkNowItem(
   const presentation = presentPendingBackgroundWork(input.tasks, resolve);
   if (presentation === null) return null;
   const rows = presentation.items.map((task) => {
-    const itemKey =
-      input.tasks.find((pending) => pending.taskId === task.taskId)?.nativeItemId ?? task.taskId;
+    const pending = input.tasks.find((candidate) => candidate.taskId === task.taskId);
+    const itemKey = pending?.nativeItemId ?? task.taskId;
     // Same key derivePendingBackgroundWork gives turn-item tasks; subagent items carry progress.
     const item = input.turnItems.findLast(
       (candidate) => (candidate.nativeItemRef?.nativeId || candidate.id) === itemKey,
@@ -290,16 +291,24 @@ function backgroundWorkNowItem(
       task,
       taskId: task.taskId,
       kind: task.kind,
-      label:
-        item?.type === "command_execution" && commandDisplayText(item.input) === task.label ? (
-          <span className="font-mono in-data-[slot=popover-popup]:whitespace-pre-wrap">
-            {task.label}
-          </span>
-        ) : task.label.includes("\n") ? (
-          <span className="in-data-[slot=popover-popup]:whitespace-pre-wrap">{task.label}</span>
-        ) : (
-          task.label
-        ),
+      label: pending?.url ? (
+        <InlineButton
+          tone="muted"
+          // Plain inline text, so a line that does not fit cuts the name off instead of hiding it.
+          className="inline"
+          render={<a href={pending.url} target="_blank" rel="noreferrer noopener" />}
+        >
+          {task.label}
+        </InlineButton>
+      ) : item?.type === "command_execution" && commandDisplayText(item.input) === task.label ? (
+        <span className="font-mono in-data-[slot=popover-popup]:whitespace-pre-wrap">
+          {task.label}
+        </span>
+      ) : task.label.includes("\n") ? (
+        <span className="in-data-[slot=popover-popup]:whitespace-pre-wrap">{task.label}</span>
+      ) : (
+        task.label
+      ),
       activity: subagent?.progress?.replace(/\s+/gu, " ").trim() || null,
       startedAtMs: item?.startedAt ? DateTime.toEpochMillis(item.startedAt) : null,
       updatedAtMs: subagent ? DateTime.toEpochMillis(subagent.updatedAt) : 0,
@@ -315,6 +324,8 @@ function backgroundWorkNowItem(
     id: `${forUser ? "user-action" : "background-work"}:${input.threadId}`,
     icon: forUser ? (
       <UserExclamationIcon className="text-info-foreground" />
+    ) : rows.every((row) => row.kind === "monitor") ? (
+      <EyeIcon />
     ) : rows.every(isCommand) ? (
       <TerminalIcon />
     ) : (

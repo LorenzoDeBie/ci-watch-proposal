@@ -14776,5 +14776,45 @@
   "35191466396e93e0": ["+", ["percent"], " % jetzt"],
   "eb1790e015a8b351": ["+", ["percent"], " % Wird gleich zurückgesetzt"],
   "8e371011c030c973": ["+", ["percent"], " % in ", ["duration"]],
-  "69b9a667f6add019": ["Referenz in ", ["source"]]
+  "69b9a667f6add019": ["Referenz in ", ["source"]],
+  "86d4e218dc92fb2a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Beobachtet ", ["count"], " Pipeline"],
+        "other": ["Beobachtet ", ["count"], " Pipelines"]
+      }
+    ]
+  ],
+  "1d54aa4671b9c324": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Versucht, ", ["count"], " Pipeline zu beobachten"],
+        "other": ["Versucht, ", ["count"], " Pipelines zu beobachten"]
+      }
+    ]
+  ],
+  "f983b352f712dc96": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Beobachtung von ", ["count"], " Pipeline beendet"],
+        "other": ["Beobachtung von ", ["count"], " Pipelines beendet"]
+      }
+    ]
+  ],
+  "3231b17e4f942023": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Versucht, das Beobachten von ", ["count"], " Pipeline zu beenden"],
+        "other": ["Versucht, das Beobachten von ", ["count"], " Pipelines zu beenden"]
+      }
+    ]
+  ]
 }

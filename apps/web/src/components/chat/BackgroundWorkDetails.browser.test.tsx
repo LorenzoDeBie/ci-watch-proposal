@@ -180,3 +180,49 @@ it("offers Details for a task the line already shows only when the line is cut o
   await expect.element(details.getByText("Waiting")).toBeVisible();
   await expect.element(details.getByText("Command output stream")).toBeVisible();
 });
+
+it("links a watched pipeline to its page, in the line and in Details", async () => {
+  const url = "https://gitlab.example.com/acme/infra/-/pipelines/7";
+  const name = "Watching pipeline #7 in acme/infra";
+  const view = (width: number) => (
+    <div style={{ width }}>
+      <ThreadNow
+        attention={null}
+        goal={null}
+        work={
+          backgroundWorkNowItems({
+            environmentId: EnvironmentId.make("mac"),
+            threadId: ThreadId.make("parent"),
+            tasks: [
+              {
+                taskId: "pipeline-watch:1",
+                kind: "monitor",
+                description: name,
+                url,
+                awaited: true,
+              },
+            ],
+            turnItems: [],
+            locale: undefined,
+            stopDisabled: false,
+            stopping: false,
+            onStop: async () => undefined,
+            onOpenThread: () => undefined,
+          }).background
+        }
+      />
+    </div>
+  );
+  await using screen = await render(view(600));
+  await expect.element(page.getByText(`Waiting · ${name}`)).toBeVisible();
+  await expect.element(page.getByRole("link", { name })).toHaveAttribute("href", url);
+  await expect
+    .element(page.getByRole("button", { name: "Details", exact: true }))
+    .not.toBeInTheDocument();
+
+  await screen.rerender(view(200));
+  await screen.getByRole("button", { name: "Details", exact: true }).click();
+  await expect
+    .element(page.getByRole("region", { name: "Background work" }).getByRole("link", { name }))
+    .toHaveAttribute("href", url);
+});

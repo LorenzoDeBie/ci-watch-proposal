@@ -599,6 +599,29 @@ export const sameThreadGroup = (
   b: ThreadGroup | null | undefined,
 ) => a?.id === b?.id && a?.name === b?.name && iconKey(a?.icon) === iconKey(b?.icon);
 
+/** CI that T3 polls for this thread outside a PR. It leaves the list when the watch ends. */
+export const ThreadPipelineWatch = Schema.Struct({
+  id: TrimmedNonEmptyString,
+  /** What clients show, such as "Watching CI run #42 in owner/repo". */
+  description: TrimmedNonEmptyString,
+  /** Null until the host has created the commit's pipeline. */
+  url: Schema.NullOr(TrimmedNonEmptyString),
+  host: TrimmedNonEmptyString,
+  repository: TrimmedNonEmptyString,
+  /** Null until the host has created the commit's pipeline, and on hosts with no single run. */
+  pipelineId: Schema.NullOr(PositiveInt),
+  /** Set when the watch follows a commit instead of one pipeline. */
+  commit: Schema.NullOr(Schema.Struct({ sha: TrimmedNonEmptyString, ref: TrimmedNonEmptyString })),
+  /** The host's own name for it, once read. */
+  title: Schema.optional(TrimmedNonEmptyString),
+  startedAt: IsoDateTime,
+  /** Failed jobs the agent was told about, by URL, or by stage and name without one. */
+  failedJobs: Schema.Array(TrimmedNonEmptyString),
+  /** Wakes sent so far, which keeps a wake's message ID stable when it is sent again. */
+  wakes: NonNegativeInt,
+});
+export type ThreadPipelineWatch = typeof ThreadPipelineWatch.Type;
+
 export const OrchestrationV2AppThread = Schema.Struct({
   ...OrchestrationV2CreationFields,
   id: ThreadId,
@@ -613,6 +636,7 @@ export const OrchestrationV2AppThread = Schema.Struct({
   linkedPullRequest: Schema.optional(Schema.NullOr(ThreadLinkedPullRequest)),
   pullRequests: Schema.optional(Schema.Array(ThreadPullRequestLink)),
   branchPullRequest: Schema.optional(Schema.NullOr(ThreadLinkedPullRequest)),
+  pipelineWatches: Schema.optional(Schema.Array(ThreadPipelineWatch)),
   /** Issues linked to this thread; optional so pre-linking servers still decode. */
   issues: Schema.optional(Schema.Array(ThreadIssueLink)),
   activeProviderThreadId: Schema.NullOr(ProviderThreadId),
@@ -1341,6 +1365,8 @@ const PendingBackgroundTaskFields = {
   sourceThreadId: Schema.optional(ThreadId),
   taskId: TrimmedNonEmptyString,
   description: Schema.optional(TrimmedNonEmptyString),
+  /** The page that shows this work, such as a pipeline's. */
+  url: Schema.optional(TrimmedNonEmptyString),
   /** The subagent task that started this work and waits on it. */
   parentTaskId: Schema.optional(TrimmedNonEmptyString),
   /** Native id of the turn item that started this work, when it is not `taskId`. */
@@ -2530,6 +2556,7 @@ export const OrchestrationV2DomainEvent = Schema.Union([
       "thread.metadata-updated",
       "thread.pull-request-synced",
       "thread.issue-synced",
+      "thread.pipeline-watch-synced",
       "thread.runtime-mode-updated",
       "thread.interaction-mode-updated",
       "thread.model-selection-updated",
@@ -3413,6 +3440,7 @@ export const OrchestrationV2DomainEventJson = Schema.Union([
       "thread.marked-unread",
       "thread.pull-request-synced",
       "thread.issue-synced",
+      "thread.pipeline-watch-synced",
       "thread.metadata-updated",
       "thread.runtime-mode-updated",
       "thread.interaction-mode-updated",
@@ -4186,6 +4214,14 @@ const OrchestrationV2InternalCommand = Schema.Union([
     threadId: ThreadId,
     /** A push may change the head. A CI rerun keeps it. */
     afterPush: Schema.optional(Schema.Literal(true)),
+  }),
+  /** `update` changes a watch only while the thread still lists it, so an ended one stays ended. */
+  Schema.Struct({
+    type: Schema.Literal("thread.pipeline-watch.sync"),
+    commandId: CommandId,
+    threadId: ThreadId,
+    change: Schema.Literals(["add", "update", "remove"]),
+    watch: ThreadPipelineWatch,
   }),
   Schema.Struct({
     type: Schema.Literal("thread.pull-request-watch.sync"),

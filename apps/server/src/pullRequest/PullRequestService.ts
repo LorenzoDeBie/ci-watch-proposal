@@ -98,6 +98,8 @@ import {
   type ProviderChangeRequest,
   type ProviderChangeRequestDetail,
   type ProviderChangeRequestActivity,
+  type ProviderPipeline,
+  type ProviderPipelineSelector,
   type ProviderRemarkCursor,
   type ProviderCheckLog,
   type ProviderCheckRerun,
@@ -277,6 +279,10 @@ export class PullRequestService extends Context.Service<
     readonly watchFingerprint: (
       input: PullRequestRef,
     ) => Effect.Effect<ProviderChangeRequestWatchFingerprint | null, PullRequestError>;
+    /** A pipeline on the project's host, whether or not a change request has it. */
+    readonly pipeline: (
+      input: Omit<PullRequestRef, "number"> & { readonly pipeline: ProviderPipelineSelector },
+    ) => Effect.Effect<ProviderPipeline | null, PullRequestError>;
     readonly activity: (
       input: PullRequestRef,
       mode?: "conversation" | ProviderRemarkCursor,
@@ -723,6 +729,7 @@ function withRateLimitBackoff(
             api.getChangeRequestWatchFingerprint,
           ),
         }),
+    ...(api.getPipeline === undefined ? {} : { getPipeline: wrap("getPipeline", api.getPipeline) }),
     // A long-lived feed, not a read: the quota guard would hold its lease for hours.
     ...(api.changeRequestEvents === undefined
       ? {}
@@ -1383,7 +1390,9 @@ const make = Effect.gen(function* () {
   });
 
   // Azure derives organization from the checkout; require the matching repository.
-  const requireProject = (ref: PullRequestRef): Effect.Effect<SupportedProject, PullRequestError> =>
+  const requireProject = (
+    ref: Omit<PullRequestRef, "number">,
+  ): Effect.Effect<SupportedProject, PullRequestError> =>
     listWorkspaceProjects({ projectId: ref.projectId }).pipe(
       Effect.flatMap(({ supported }): Effect.Effect<SupportedProject, PullRequestError> => {
         const own = supported[0];
@@ -5213,6 +5222,20 @@ const make = Effect.gen(function* () {
     watchFingerprint: credentialCached((input) =>
       Cache.get(watchFingerprintCache, refCacheKey(input)),
     ),
+    pipeline: Effect.fn("PullRequestService.pipeline")(function* (input) {
+      const project = yield* requireProject(input);
+      if (project.api.getPipeline === undefined) {
+        return yield* new PullRequestUnavailableError({ reason: "provider-unsupported" });
+      }
+      return yield* project.api
+        .getPipeline({
+          cwd: project.project.workspaceRoot,
+          repository: project.repository,
+          host: project.host,
+          pipeline: input.pipeline,
+        })
+        .pipe(Effect.mapError(toPullRequestError("pipeline")));
+    }),
     activity: credentialCached(activity),
     artifacts: credentialCached((input: PullRequestArtifactsInput) =>
       Cache.get(artifactsCache, [refCacheKey(input), input.page, input.headSha] as const),

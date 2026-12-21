@@ -14500,5 +14500,45 @@
   "35191466396e93e0": ["+", ["percent"], "% now"],
   "eb1790e015a8b351": ["+", ["percent"], "% Resets momentarily"],
   "8e371011c030c973": ["+", ["percent"], "% in ", ["duration"]],
-  "69b9a667f6add019": ["Reference in ", ["source"]]
+  "69b9a667f6add019": ["Reference in ", ["source"]],
+  "86d4e218dc92fb2a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Watching ", ["count"], " pipeline"],
+        "other": ["Watching ", ["count"], " pipelines"]
+      }
+    ]
+  ],
+  "1d54aa4671b9c324": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to watch ", ["count"], " pipeline"],
+        "other": ["Tried to watch ", ["count"], " pipelines"]
+      }
+    ]
+  ],
+  "f983b352f712dc96": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Stopped watching ", ["count"], " pipeline"],
+        "other": ["Stopped watching ", ["count"], " pipelines"]
+      }
+    ]
+  ],
+  "3231b17e4f942023": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to stop watching ", ["count"], " pipeline"],
+        "other": ["Tried to stop watching ", ["count"], " pipelines"]
+      }
+    ]
+  ]
 }

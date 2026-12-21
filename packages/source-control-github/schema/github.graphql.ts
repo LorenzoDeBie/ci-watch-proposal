@@ -532,4 +532,10 @@ export declare namespace Typename {
     | "App" | "Discussion" | "Issue" | "MarketplaceListing" | "Organization" | "PullRequest" | "Repository" | "User"
   /** Every possible `__typename` of union `StatusCheckRollupContext`. */
   export type StatusCheckRollupContext = "CheckRun" | "StatusContext"
+  /** Every possible `__typename` of interface `UniformResourceLocatable`. */
+  export type UniformResourceLocatable =
+    | "Bot" | "CheckRun" | "ClosedEvent" | "Commit" | "ConvertToDraftEvent" | "CrossReferencedEvent" | "Gist" | "Issue"
+    | "Mannequin" | "MergedEvent" | "Milestone" | "Organization" | "PullRequest" | "PullRequestCommit"
+    | "ReadyForReviewEvent" | "Release" | "Repository" | "RepositoryTopic" | "ReviewDismissedEvent" | "User"
+    | "Workflow" | "WorkflowRun" | "WorkflowRunFile"
 }

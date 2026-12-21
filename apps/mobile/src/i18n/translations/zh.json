@@ -13561,5 +13561,9 @@
   "35191466396e93e0": ["现在 +", ["percent"], "%"],
   "eb1790e015a8b351": ["+", ["percent"], "% 即将重置"],
   "8e371011c030c973": [["duration"], " 后 +", ["percent"], "%"],
-  "69b9a667f6add019": [["source"], "中的引用"]
+  "69b9a667f6add019": [["source"], "中的引用"],
+  "86d4e218dc92fb2a": [["count", "plural", { "other": ["正在关注 ", ["count"], " 个流水线"] }]],
+  "1d54aa4671b9c324": [["count", "plural", { "other": ["尝试关注 ", ["count"], " 个流水线"] }]],
+  "f983b352f712dc96": [["count", "plural", { "other": ["已停止关注 ", ["count"], " 个流水线"] }]],
+  "3231b17e4f942023": [["count", "plural", { "other": ["尝试停止关注 ", ["count"], " 个流水线"] }]]
 }

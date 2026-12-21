@@ -435,6 +435,8 @@ export const make = Effect.gen(function* () {
         .getMergeRequestWatchFingerprint(input)
         .pipe(Effect.mapError(fail("getChangeRequestWatchFingerprint"))),
 
+    getPipeline: (input) => cli.getPipeline(input).pipe(Effect.mapError(fail("getPipeline"))),
+
     getChangeRequestActivity: (input) =>
       Effect.all(
         [

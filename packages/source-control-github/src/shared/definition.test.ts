@@ -69,6 +69,31 @@ describe("GitHub change request URLs", () => {
   });
 });
 
+describe("GitHub pipeline URLs", () => {
+  it("reads a workflow run, also as one of its attempts or jobs", () => {
+    const run = { host: "github.com", repository: "t3tools/t3code", id: 123 };
+    for (const path of ["", "/", "/attempts/2", "/job/456"]) {
+      expect(
+        definition.parsePipelineUrl?.(
+          new URL(`https://github.com/T3Tools/T3Code/actions/runs/123${path}`),
+          false,
+        ),
+      ).toEqual(run);
+    }
+    expect(
+      definition.parsePipelineUrl?.(new URL("https://github.com/t3tools/t3code/actions"), false),
+    ).toBeNull();
+    // An Enterprise Server's own name is trusted only when a known project vouches for it.
+    const enterprise = new URL("https://git.example.com/acme/app/actions/runs/7");
+    expect(definition.parsePipelineUrl?.(enterprise, false)).toBeNull();
+    expect(definition.parsePipelineUrl?.(enterprise, true)).toEqual({
+      host: "git.example.com",
+      repository: "acme/app",
+      id: 7,
+    });
+  });
+});
+
 describe("GitHub commit URLs", () => {
   const parseCommit = (url: string) => definition.parseCommitUrl(new URL(url), false);
 

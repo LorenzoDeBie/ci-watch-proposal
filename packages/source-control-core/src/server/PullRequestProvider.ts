@@ -81,6 +81,36 @@ export interface ProviderChangeRequestWatchFingerprint {
   readonly coversDetail?: boolean;
 }
 
+export interface ProviderPipelineJob {
+  readonly name: string;
+  readonly stage: string | null;
+  readonly status: string;
+  readonly url: string | null;
+}
+
+/** A CI pipeline that need not belong to a change request, with its child pipelines' jobs. */
+export interface ProviderPipeline {
+  /** Null when no single run answers for the commit, such as GitHub's workflow runs of one push. */
+  readonly id: number | null;
+  /** How people name it on the host, such as `pipeline #4821` or `CI run #42`. */
+  readonly title: string;
+  readonly url: string | null;
+  readonly ref: string | null;
+  readonly sha: string | null;
+  /** `success`, `failed`, `canceled`, `skipped` and `manual` mean it stopped; anything else runs. */
+  readonly status: string;
+  /** Jobs that run, or will run without anyone acting. */
+  readonly active: ReadonlyArray<ProviderPipelineJob>;
+  readonly failed: ReadonlyArray<ProviderPipelineJob>;
+  /** Jobs a person has to start or approve. */
+  readonly manual: ReadonlyArray<ProviderPipelineJob>;
+  readonly passed: number;
+}
+
+export type ProviderPipelineSelector =
+  | { readonly id: number }
+  | { readonly sha: string; readonly ref: string };
+
 export interface PullRequestProviderFailure {
   readonly reason: PullRequestProviderError["reason"];
   readonly retryAt?: number | undefined;
@@ -520,6 +550,11 @@ export interface PullRequestProviderApi {
   readonly getChangeRequestWatchFingerprint?: (
     input: ProviderRepositoryRef & { readonly number: number },
   ) => Effect.Effect<ProviderChangeRequestWatchFingerprint | null, PullRequestProviderError>;
+
+  /** Null while no pipeline matches. Absent where the host has no pipelines T3 can follow. */
+  readonly getPipeline?: (
+    input: ProviderRepositoryRef & { readonly pipeline: ProviderPipelineSelector },
+  ) => Effect.Effect<ProviderPipeline | null, PullRequestProviderError>;
 
   /**
    * Emits whenever the host says the change request may have changed, and once on connecting.

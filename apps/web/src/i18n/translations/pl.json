@@ -25639,5 +25639,53 @@
   "c92bbabf1eecd3d7": "Prośby o dołączenie do T3 Connect",
   "af82430ae1f4707a": "Wyświetl powiadomienie, gdy maszyna poprosi o dołączenie. Zamknięcie powiadomienia lub odrzucenie prośby wycisza nowe powiadomienia na 24 godziny.",
   "01a419e11bbdf6df": "Dodaj maszynę",
-  "db97f5806fa2df30": "Zgłoszona nazwa"
+  "db97f5806fa2df30": "Zgłoszona nazwa",
+  "86d4e218dc92fb2a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Obserwowano ", ["count"], " potok"],
+        "few": ["Obserwowano ", ["count"], " potoki"],
+        "many": ["Obserwowano ", ["count"], " potoków"],
+        "other": ["Obserwowano ", ["count"], " potoku"]
+      }
+    ]
+  ],
+  "1d54aa4671b9c324": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Próbowano obserwować ", ["count"], " potok"],
+        "few": ["Próbowano obserwować ", ["count"], " potoki"],
+        "many": ["Próbowano obserwować ", ["count"], " potoków"],
+        "other": ["Próbowano obserwować ", ["count"], " potoku"]
+      }
+    ]
+  ],
+  "f983b352f712dc96": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Zakończono obserwację ", ["count"], " potoku"],
+        "few": ["Zakończono obserwację ", ["count"], " potoków"],
+        "many": ["Zakończono obserwację ", ["count"], " potoków"],
+        "other": ["Zakończono obserwację ", ["count"], " potoku"]
+      }
+    ]
+  ],
+  "3231b17e4f942023": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Próbowano zakończyć obserwację ", ["count"], " potoku"],
+        "few": ["Próbowano zakończyć obserwację ", ["count"], " potoków"],
+        "many": ["Próbowano zakończyć obserwację ", ["count"], " potoków"],
+        "other": ["Próbowano zakończyć obserwację ", ["count"], " potoku"]
+      }
+    ]
+  ]
 }

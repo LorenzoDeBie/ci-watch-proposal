@@ -14727,5 +14727,45 @@
   "35191466396e93e0": ["+", ["percent"], "% agora"],
   "eb1790e015a8b351": ["+", ["percent"], "% Renova em instantes"],
   "8e371011c030c973": ["+", ["percent"], "% em ", ["duration"]],
-  "69b9a667f6add019": ["Referência em ", ["source"]]
+  "69b9a667f6add019": ["Referência em ", ["source"]],
+  "86d4e218dc92fb2a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Acompanhando ", ["count"], " pipeline"],
+        "other": ["Acompanhando ", ["count"], " pipelines"]
+      }
+    ]
+  ],
+  "1d54aa4671b9c324": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tentou acompanhar ", ["count"], " pipeline"],
+        "other": ["Tentou acompanhar ", ["count"], " pipelines"]
+      }
+    ]
+  ],
+  "f983b352f712dc96": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Parou de acompanhar ", ["count"], " pipeline"],
+        "other": ["Parou de acompanhar ", ["count"], " pipelines"]
+      }
+    ]
+  ],
+  "3231b17e4f942023": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tentou parar de acompanhar ", ["count"], " pipeline"],
+        "other": ["Tentou parar de acompanhar ", ["count"], " pipelines"]
+      }
+    ]
+  ]
 }

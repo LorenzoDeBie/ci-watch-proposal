@@ -57,6 +57,14 @@ export interface CommitLink {
   readonly authority?: string;
 }
 
+/** A CI run on a host's web pages, such as a GitLab pipeline or a GitHub Actions workflow run. */
+export interface PipelineLink {
+  readonly host: string;
+  readonly repository: string;
+  readonly id: number;
+  readonly authority?: string;
+}
+
 export interface CommitUrlInput extends Omit<ChangeRequestUrlInput, "number"> {
   readonly sha: string;
 }
@@ -325,6 +333,11 @@ export interface SourceControlDefinition {
   /** Null when the URL is not one of this host's change requests. */
   readonly parseChangeRequestUrl: (url: URL) => ParsedChangeRequestUrl | null;
   /**
+   * Null when the URL is not one of this host's CI runs. Absent for a host whose CI T3 cannot
+   * watch. `known` is set when the caller already knows this host serves the URL's repository.
+   */
+  readonly parsePipelineUrl?: (url: URL, known: boolean) => PipelineLink | null;
+  /**
    * Null when the URL is not one of this host's issues. Absent for a host with none. `known` is
    * set when the caller already knows this host serves the URL's repository.
    */
@@ -469,6 +482,21 @@ export function parseCommitPath(url: URL, route: RegExp): CommitLink | null {
         host: url.hostname.toLowerCase(),
         repository: canonicalRepositoryPath(repository),
         sha: sha.toLowerCase(),
+        ...(url.port ? { authority: url.host.toLowerCase() } : {}),
+      }
+    : null;
+}
+
+export function parsePipelinePath(url: URL, route: RegExp): PipelineLink | null {
+  if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+  const match = route.exec(url.pathname);
+  const repository = match?.[1];
+  const id = Number(match?.[2]);
+  return repository && Number.isSafeInteger(id) && id > 0
+    ? {
+        host: url.hostname.toLowerCase(),
+        repository: canonicalRepositoryPath(repository),
+        id,
         ...(url.port ? { authority: url.host.toLowerCase() } : {}),
       }
     : null;
@@ -737,6 +765,11 @@ export interface ParsedCommit {
   readonly link: CommitLink;
 }
 
+export interface ParsedPipeline {
+  readonly definition: SourceControlDefinition;
+  readonly link: PipelineLink;
+}
+
 export interface SourceControlMedia extends SourceControlMediaUrl {
   readonly definition: SourceControlDefinition;
 }
@@ -759,6 +792,11 @@ export interface SourceControlDefinitionRegistry {
     kind?: SourceControlProviderKind,
   ) => { readonly definition: SourceControlDefinition; readonly link: IssueLink } | null;
   readonly parseCommitUrl: (url: string, kind?: SourceControlProviderKind) => ParsedCommit | null;
+  /** The first host, in registry order, that reads `url` as one of its CI runs, or `kind` alone. */
+  readonly parsePipelineUrl: (
+    url: string,
+    kind?: SourceControlProviderKind,
+  ) => ParsedPipeline | null;
   readonly findByChangeRequestUrl: (url: string) => SourceControlDefinition | undefined;
   readonly hostLabelForChangeRequestUrl: (url: string) => string;
   readonly isSameChangeRequest: (left: string, right: string) => boolean;
@@ -943,6 +981,16 @@ export function makeSourceControlDefinitionRegistry(
       const preferred = kind === undefined ? undefined : byKind.get(kind);
       for (const definition of kind === undefined ? claimOrder : preferred ? [preferred] : []) {
         const link = definition.parseCommitUrl?.(url, preferred !== undefined);
+        if (link != null) return { definition, link };
+      }
+      return null;
+    },
+    parsePipelineUrl: (value, kind) => {
+      const url = httpUrl(value);
+      if (url === null) return null;
+      const preferred = kind === undefined ? undefined : byKind.get(kind);
+      for (const definition of kind === undefined ? claimOrder : preferred ? [preferred] : []) {
+        const link = definition.parsePipelineUrl?.(url, preferred !== undefined);
         if (link != null) return { definition, link };
       }
       return null;

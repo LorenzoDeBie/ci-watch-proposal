@@ -564,6 +564,8 @@ export const make = Effect.gen(function* () {
     getChangeRequestPreview: (input) =>
       cli.getPullRequestPreview(input).pipe(Effect.mapError(fail("getChangeRequestPreview"))),
 
+    getPipeline: (input) => cli.getPipeline(input).pipe(Effect.mapError(fail("getPipeline"))),
+
     getChangeRequestChecks: (input) =>
       cli.revalidateChecks(input, readChecks(input)).pipe(
         Effect.map(({ state, checks, workflowApprovalsRequired }) => ({

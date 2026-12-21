@@ -8,6 +8,7 @@ import {
   parseChangeRequestPath,
   parseIssuePath,
   parseCommitPath,
+  parsePipelinePath,
   repositoryUrlFromPagePath,
   projectChangeRequestHost,
   remoteWebOrigin,
@@ -23,6 +24,8 @@ const CHANGE_REQUEST_REFERENCE =
 // Self-managed GitLab runs on any hostname and nests projects in groups.
 const CHANGE_REQUEST_PATH = /^\/(?!groups\/)([^/]+(?:\/[^/]+)+)\/-\/merge_requests\/(\d+)(?:\/|$)/u;
 const COMMIT_PATH = /^\/(?!groups\/)([^/]+(?:\/[^/]+)+)\/-\/commit\/([0-9a-f]+)\/?$/iu;
+// A pipeline, also as one of its tabs such as `/builds` or `/failures`.
+const PIPELINE_PATH = /^\/(?!groups\/)([^/]+(?:\/[^/]+)+)\/-\/pipelines\/(\d+)(?:\/[a-z_]+)?\/?$/u;
 // An incident is an issue that GitLab also serves at `/-/issues/incident/<iid>`. No project is
 // below `/groups/`: a work item there is the group's own, such as an epic.
 const ISSUE_PATH =
@@ -81,6 +84,7 @@ export const definition = defineSourceControl({
   parseIssueUrl: (url) => parseIssuePath(url, ISSUE_PATH),
   commitUrl: (input) => buildCommitUrl({ ...input, host: webHost(input.host) }, "-/commit"),
   parseCommitUrl: (url) => parseCommitPath(url, COMMIT_PATH),
+  parsePipelineUrl: (url) => parsePipelinePath(url, PIPELINE_PATH),
   repositoryUrlFromPage: (url) => repositoryUrlFromPagePath(url, REPOSITORY_PAGE_PATH),
   // `!12` already links the merge request itself; `#12` is always an issue.
   changeRequestUrlFromReferenceAutolink: (url) =>

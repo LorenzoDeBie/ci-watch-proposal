@@ -165,6 +165,7 @@ export function pullRequestServiceTestLayer(
     labelCandidates: unused("PullRequestService.labelCandidates"),
     setLabels: unused("PullRequestService.setLabels"),
     invalidate: () => Effect.void,
+    pipeline: unused("PullRequestService.pipeline"),
     ...overrides,
   });
 }

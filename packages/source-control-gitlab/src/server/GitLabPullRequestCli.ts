@@ -95,6 +95,13 @@ import {
   type GitLabProjectUsers,
 } from "./gitLabMergeRequestJson.ts";
 import {
+  decodePipelineForCommitJson,
+  decodePipelineJson,
+  PIPELINE_FOR_COMMIT_GRAPHQL_QUERY,
+  PIPELINE_GRAPHQL_QUERY,
+  pipelineGid,
+} from "./gitLabPipelineJson.ts";
+import {
   type ProviderCheck,
   type ProviderCheckLog,
   type ProviderCheckReference,
@@ -103,6 +110,8 @@ import {
   type ProviderChangeRequestWatchFingerprint,
   type ProviderFileStats,
   type ProviderListCursor,
+  type ProviderPipeline,
+  type ProviderPipelineSelector,
   type ProviderRepositoryRef,
   tailLogLines,
 } from "@t3tools/source-control-core/server/PullRequestProvider";
@@ -486,6 +495,13 @@ export class GitLabPullRequestCli extends Context.Service<
       readonly repository: string;
       readonly number: number;
     }) => Effect.Effect<ProviderChangeRequestWatchFingerprint | null, GitLabPullRequestCliError>;
+
+    readonly getPipeline: (input: {
+      readonly cwd: string;
+      readonly host: string;
+      readonly repository: string;
+      readonly pipeline: ProviderPipelineSelector;
+    }) => Effect.Effect<ProviderPipeline | null, GitLabPullRequestCliError>;
 
     readonly listNotes: (input: {
       readonly cwd: string;
@@ -2533,6 +2549,28 @@ export const make = Effect.gen(function* () {
         decode: decodeMergeRequestWatchFingerprintJson,
       }),
     ),
+
+    getPipeline: Effect.fn("GitLabPullRequestCli.getPipeline")(function* (input) {
+      const project = { cwd: input.cwd, host: input.host };
+      const id =
+        "id" in input.pipeline
+          ? input.pipeline.id
+          : yield* graphqlRead({
+              ...project,
+              operation: "getPipelineForCommit",
+              query: PIPELINE_FOR_COMMIT_GRAPHQL_QUERY,
+              variables: { fullPath: input.repository, ...input.pipeline },
+              decode: decodePipelineForCommitJson,
+            });
+      if (id === null) return null;
+      return yield* graphqlRead({
+        ...project,
+        operation: "getPipeline",
+        query: PIPELINE_GRAPHQL_QUERY,
+        variables: { fullPath: input.repository, id: pipelineGid(id) },
+        decode: (raw) => decodePipelineJson(raw, `https://${input.host}`),
+      });
+    }),
 
     listNotes: Effect.fn("GitLabPullRequestCli.listNotes")(function (input) {
       return notesPage({ ...input, page: 1, collected: [] });

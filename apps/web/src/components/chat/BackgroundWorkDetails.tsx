@@ -347,7 +347,18 @@ function BackgroundWorkDetailsContent(
                       {!commandAsTitle ? (
                         <div className="flex items-baseline gap-2">
                           <span className="font-medium text-muted-foreground wrap-anywhere">
-                            {title}
+                            {task.url ? (
+                              <InlineButton
+                                tone="muted"
+                                render={
+                                  <a href={task.url} target="_blank" rel="noreferrer noopener" />
+                                }
+                              >
+                                {title}
+                              </InlineButton>
+                            ) : (
+                              title
+                            )}
                           </span>
                           {status}
                         </div>

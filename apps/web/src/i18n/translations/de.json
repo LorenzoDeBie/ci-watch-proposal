@@ -23997,5 +23997,45 @@
   "c92bbabf1eecd3d7": "Beitrittsanfragen für T3 Connect",
   "af82430ae1f4707a": "Benachrichtigen, wenn eine Maschine beitreten möchte. Wenn du die Benachrichtigung schließt oder die Anfrage ablehnst, erhältst du 24 Stunden lang keine neuen Benachrichtigungen.",
   "01a419e11bbdf6df": "Maschine hinzufügen",
-  "db97f5806fa2df30": "Gemeldeter Name"
+  "db97f5806fa2df30": "Gemeldeter Name",
+  "86d4e218dc92fb2a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Beobachtet ", ["count"], " Pipeline"],
+        "other": ["Beobachtet ", ["count"], " Pipelines"]
+      }
+    ]
+  ],
+  "1d54aa4671b9c324": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Versucht, ", ["count"], " Pipeline zu beobachten"],
+        "other": ["Versucht, ", ["count"], " Pipelines zu beobachten"]
+      }
+    ]
+  ],
+  "f983b352f712dc96": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Beobachtung von ", ["count"], " Pipeline beendet"],
+        "other": ["Beobachtung von ", ["count"], " Pipelines beendet"]
+      }
+    ]
+  ],
+  "3231b17e4f942023": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Versucht, das Beobachten von ", ["count"], " Pipeline zu beenden"],
+        "other": ["Versucht, das Beobachten von ", ["count"], " Pipelines zu beenden"]
+      }
+    ]
+  ]
 }

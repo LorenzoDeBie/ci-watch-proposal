@@ -23926,5 +23926,45 @@
   "c92bbabf1eecd3d7": "Solicitudes de acceso a T3 Connect",
   "af82430ae1f4707a": "Recibe una notificación cuando una máquina solicite unirse. Si descartas la notificación o rechazas la solicitud, se silenciarán las notificaciones durante 24 horas.",
   "01a419e11bbdf6df": "Añadir máquina",
-  "db97f5806fa2df30": "Nombre declarado"
+  "db97f5806fa2df30": "Nombre declarado",
+  "86d4e218dc92fb2a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Siguiendo ", ["count"], " pipeline"],
+        "other": ["Siguiendo ", ["count"], " pipelines"]
+      }
+    ]
+  ],
+  "1d54aa4671b9c324": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Intentó seguir ", ["count"], " pipeline"],
+        "other": ["Intentó seguir ", ["count"], " pipelines"]
+      }
+    ]
+  ],
+  "f983b352f712dc96": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Se dejó de seguir ", ["count"], " pipeline"],
+        "other": ["Se dejaron de seguir ", ["count"], " pipelines"]
+      }
+    ]
+  ],
+  "3231b17e4f942023": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Intentó dejar de seguir ", ["count"], " pipeline"],
+        "other": ["Intentó dejar de seguir ", ["count"], " pipelines"]
+      }
+    ]
+  ]
 }

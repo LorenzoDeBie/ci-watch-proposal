@@ -1,0 +1,57 @@
+# GitHub Actions runs for a pipeline watch. Actions gives each workflow run a check suite of its own,
+# with a check run per job. Suites of other apps carry no workflow run, and the decoder skips them.
+
+query WorkflowRunByUrl($url: URI!) {
+  resource(url: $url) {
+    __typename
+    ... on WorkflowRun {
+      checkSuite {
+        ...WorkflowRunSuite
+      }
+    }
+  }
+}
+
+query CommitWorkflowRuns($owner: String!, $name: String!, $oid: GitObjectID!) {
+  repository(owner: $owner, name: $name) {
+    object(oid: $oid) {
+      __typename
+      ... on Commit {
+        checkSuites(first: 50) {
+          nodes {
+            ...WorkflowRunSuite
+          }
+        }
+      }
+    }
+  }
+}
+
+fragment WorkflowRunSuite on CheckSuite {
+  status
+  conclusion
+  branch {
+    name
+  }
+  commit {
+    oid
+  }
+  # Run IDs have outgrown GraphQL's 32-bit Int, so the decoder reads the ID from the URL.
+  workflowRun {
+    runNumber
+    event
+    url
+    workflow {
+      name
+    }
+  }
+  # The jobs of the latest attempt, so a re-run that passes replaces the failure.
+  checkRuns(first: 100, filterBy: { checkType: LATEST }) {
+    nodes {
+      name
+      status
+      conclusion
+      detailsUrl
+    }
+  }
+}

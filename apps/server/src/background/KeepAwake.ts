@@ -15,6 +15,7 @@ import type { OrchestrationV2DomainEvent } from "@t3tools/contracts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 
+import { PIPELINE_WATCH_THREAD_CONDITION } from "../orchestration-v2/pipelineWatch.ts";
 import { PULL_REQUEST_WATCH_CANDIDATE_CONDITION } from "../orchestration-v2/pullRequestWatch.ts";
 import * as OrchestrationEventStore from "../persistence/OrchestrationEventStore.ts";
 import { windowsPowerShellPath } from "@t3tools/shared/windowsSystem";
@@ -25,12 +26,14 @@ import { holdWindowsSleepInhibitorNative } from "./windowsKeepAwake.ts";
 // Bridges gaps between back-to-back runs, so a long-idle machine does not sleep mid-queue.
 const RELEASE_GRACE = Duration.seconds(60);
 
-// Events that can change whether any run, background task or checks-pending watch is holding work.
+// Events that can change whether any run, background task, checks-pending or pipeline watch is
+// holding work.
 const workEvents: ReadonlySet<OrchestrationV2DomainEvent["type"]> = new Set([
   "run.created",
   "run.updated",
   "provider-thread.updated",
   "thread.pull-request-synced",
+  "thread.pipeline-watch-synced",
   "thread.pull-request-link-updated",
   // Carries a pull request unlink made through `thread.metadata.update`.
   "thread.metadata-updated",
@@ -199,6 +202,11 @@ export const hasActiveWork = Effect.gen(function* () {
           AND status IN ('preparing', 'starting', 'running')
       )
       OR ${pendingBackgroundWork(sql)}
+      OR EXISTS (
+        SELECT 1 FROM orchestration_v2_projection_threads
+          INDEXED BY orchestration_v2_projection_threads_pipeline_watch_idx
+        WHERE ${sql.literal(PIPELINE_WATCH_THREAD_CONDITION)}
+      )
       OR EXISTS (
         SELECT 1 FROM orchestration_v2_projection_threads AS thread
           INDEXED BY orchestration_v2_projection_threads_pull_request_watch_idx

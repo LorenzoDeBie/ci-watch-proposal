@@ -138,6 +138,7 @@ import {
 } from "./deferredCommandMessage.ts";
 import { cjkSearchPairs, readableSearchText } from "./messageSearchIndex.ts";
 import { PULL_REQUEST_WATCH_CANDIDATE_CONDITION } from "./pullRequestWatch.ts";
+import { PIPELINE_WATCH_THREAD_CONDITION } from "./pipelineWatch.ts";
 import {
   OPEN_REMOTE_DELEGATED_TASK,
   REMOTE_DELEGATED_TASK_CONDITION,
@@ -272,6 +273,10 @@ export type ProjectionThreadPullRequests = Pick<
   OrchestrationV2AppThread,
   "id" | "projectId" | "lineage" | "settledOverride" | "settledAt" | "pullRequests" | "handoff"
 >;
+
+export type ProjectionThreadPipelineWatches = Pick<OrchestrationV2AppThread, "id" | "projectId"> & {
+  readonly pipelineWatches: NonNullable<OrchestrationV2AppThread["pipelineWatches"]>;
+};
 
 export type ProjectionSettlementCandidate = Pick<
   OrchestrationV2ThreadShell,
@@ -993,6 +998,11 @@ export interface ProjectionStoreV2Shape {
     threadId?: ThreadId,
     options?: { readonly includeArchived?: boolean },
   ) => Effect.Effect<ReadonlyArray<ProjectionThreadPullRequests>, ProjectionStoreV2Error>;
+  /** Active threads that list a pipeline watch. */
+  readonly getThreadsWithPipelineWatches: () => Effect.Effect<
+    ReadonlyArray<ProjectionThreadPipelineWatches>,
+    ProjectionStoreV2Error
+  >;
   /** Titles of the given threads that exist, archived ones included. */
   readonly getThreadLinkMetadata: (
     threadIds: ReadonlyArray<ThreadId>,
@@ -1538,6 +1548,7 @@ export function applyToProjection(
     case "thread.tool-overrides-updated":
     case "thread.pull-request-synced":
     case "thread.issue-synced":
+    case "thread.pipeline-watch-synced":
       return {
         ...base,
         thread: event.payload,
@@ -2467,6 +2478,7 @@ export function threadShellFromProjection(
     activeProviderThreadId: projection.thread.activeProviderThreadId,
     runs,
     pullRequests: projection.thread.pullRequests,
+    pipelineWatches: projection.thread.pipelineWatches,
   });
   const runningSubagentCount = deriveRunningSubagentCount({
     latestRun,
@@ -3204,6 +3216,7 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
             case "thread.metadata-updated":
             case "thread.pull-request-synced":
             case "thread.issue-synced":
+            case "thread.pipeline-watch-synced":
             case "thread.runtime-mode-updated":
             case "thread.interaction-mode-updated":
             case "thread.model-selection-updated":
@@ -4184,6 +4197,7 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
             event.type !== "thread.metadata-updated" &&
             event.type !== "thread.pull-request-synced" &&
             event.type !== "thread.issue-synced" &&
+            event.type !== "thread.pipeline-watch-synced" &&
             event.type !== "thread.pull-request-link-updated" &&
             event.type !== "thread.runtime-mode-updated" &&
             event.type !== "thread.interaction-mode-updated" &&
@@ -13043,6 +13057,7 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
                     activeProviderThreadId: thread.activeProviderThreadId,
                     hasActiveRun: false,
                     pullRequests: thread.pullRequests,
+                    pipelineWatches: thread.pipelineWatches,
                   }),
                 } satisfies ProjectionSettlementCandidate;
               }),
@@ -13079,6 +13094,27 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
       active: new Set<string>(),
       includeArchived: new Set<string>(),
     };
+    const getThreadsWithPipelineWatches: ProjectionStoreV2Shape["getThreadsWithPipelineWatches"] =
+      Effect.fn("ProjectionStore.getThreadsWithPipelineWatches")(
+        function* () {
+          const rows = yield* sql<PayloadRow>`
+            SELECT payload_json FROM orchestration_v2_projection_threads
+              INDEXED BY orchestration_v2_projection_threads_pipeline_watch_idx
+            WHERE ${sql.literal(PIPELINE_WATCH_THREAD_CONDITION)}
+          `;
+          return yield* Effect.forEach(rows, (row) =>
+            decodeThreadPayload(row.payload_json).pipe(
+              Effect.map((thread): ProjectionThreadPipelineWatches => ({
+                id: thread.id,
+                projectId: thread.projectId,
+                pipelineWatches: thread.pipelineWatches ?? [],
+              })),
+            ),
+          );
+        },
+        Effect.mapError((cause) => new ProjectionStoreSetupError({ cause })),
+      );
+
     const getThreadsWithPullRequests: ProjectionStoreV2Shape["getThreadsWithPullRequests"] =
       Effect.fn("ProjectionStore.getThreadsWithPullRequests")(
         function* (threadId, options) {
@@ -13288,6 +13324,7 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
             activeProviderThreadId: thread.activeProviderThreadId,
             hasActiveRun: row.active_run_id !== null,
             pullRequests: thread.pullRequests,
+            pipelineWatches: thread.pipelineWatches,
           }),
         ];
         const runningSubagentCount = deriveRunningSubagentCount({
@@ -13568,6 +13605,11 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
         SELECT provider_thread.thread_id
         FROM orchestration_v2_projection_provider_threads provider_thread
         WHERE ${providerThreadHasPendingTasksSql}
+      )
+      OR t.thread_id IN (
+        SELECT p.thread_id FROM orchestration_v2_projection_threads p
+          INDEXED BY orchestration_v2_projection_threads_pipeline_watch_idx
+        WHERE ${sql.literal(PIPELINE_WATCH_THREAD_CONDITION)}
       )
       -- One list for the whole read: only watch candidates parse their links. CASE, not AND:
       -- SQLite 3.50 evaluates both AND operands here.
@@ -14178,6 +14220,7 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
       findThread: readOnReader(findThread),
       getSettlementCandidates: readOnReader(getSettlementCandidates),
       getThreadsWithPullRequests: readOnReader(getThreadsWithPullRequests),
+      getThreadsWithPipelineWatches: readOnReader(getThreadsWithPipelineWatches),
       getThreadTitles: readOnReader(getThreadTitles),
       getThreadLinkMetadata: readOnReader(getThreadLinkMetadata),
       getThreadWorktreePaths: readOnReader(getThreadWorktreePaths),

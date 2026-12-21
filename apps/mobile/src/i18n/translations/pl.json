@@ -15859,5 +15859,53 @@
   "35191466396e93e0": ["+", ["percent"], "% teraz"],
   "eb1790e015a8b351": ["+", ["percent"], "% resetuje się za chwilę"],
   "8e371011c030c973": ["+", ["percent"], "% za ", ["duration"]],
-  "69b9a667f6add019": ["Odwołanie w ", ["source"]]
+  "69b9a667f6add019": ["Odwołanie w ", ["source"]],
+  "86d4e218dc92fb2a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Obserwowano ", ["count"], " potok"],
+        "few": ["Obserwowano ", ["count"], " potoki"],
+        "many": ["Obserwowano ", ["count"], " potoków"],
+        "other": ["Obserwowano ", ["count"], " potoku"]
+      }
+    ]
+  ],
+  "1d54aa4671b9c324": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Próbowano obserwować ", ["count"], " potok"],
+        "few": ["Próbowano obserwować ", ["count"], " potoki"],
+        "many": ["Próbowano obserwować ", ["count"], " potoków"],
+        "other": ["Próbowano obserwować ", ["count"], " potoku"]
+      }
+    ]
+  ],
+  "f983b352f712dc96": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Zakończono obserwację ", ["count"], " potoku"],
+        "few": ["Zakończono obserwację ", ["count"], " potoków"],
+        "many": ["Zakończono obserwację ", ["count"], " potoków"],
+        "other": ["Zakończono obserwację ", ["count"], " potoku"]
+      }
+    ]
+  ],
+  "3231b17e4f942023": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Próbowano zakończyć obserwację ", ["count"], " potoku"],
+        "few": ["Próbowano zakończyć obserwację ", ["count"], " potoków"],
+        "many": ["Próbowano zakończyć obserwację ", ["count"], " potoków"],
+        "other": ["Próbowano zakończyć obserwację ", ["count"], " potoku"]
+      }
+    ]
+  ]
 }

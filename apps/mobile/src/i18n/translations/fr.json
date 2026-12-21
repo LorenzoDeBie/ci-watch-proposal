@@ -14788,5 +14788,45 @@
   "35191466396e93e0": ["+", ["percent"], " % maintenant"],
   "eb1790e015a8b351": ["+", ["percent"], " % Réinitialisation imminente"],
   "8e371011c030c973": ["+", ["percent"], " % dans ", ["duration"]],
-  "69b9a667f6add019": ["Référence dans ", ["source"]]
+  "69b9a667f6add019": ["Référence dans ", ["source"]],
+  "86d4e218dc92fb2a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Surveillance de ", ["count"], " pipeline"],
+        "other": ["Surveillance de ", ["count"], " pipelines"]
+      }
+    ]
+  ],
+  "1d54aa4671b9c324": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tentative de suivi de ", ["count"], " pipeline"],
+        "other": ["Tentative de suivi de ", ["count"], " pipelines"]
+      }
+    ]
+  ],
+  "f983b352f712dc96": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Fin de la surveillance de ", ["count"], " pipeline"],
+        "other": ["Fin de la surveillance de ", ["count"], " pipelines"]
+      }
+    ]
+  ],
+  "3231b17e4f942023": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tentative d’arrêt du suivi de ", ["count"], " pipeline"],
+        "other": ["Tentative d’arrêt du suivi de ", ["count"], " pipelines"]
+      }
+    ]
+  ]
 }

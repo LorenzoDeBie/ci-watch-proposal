@@ -155,6 +155,20 @@ it.effect("resets a fork's pin, snooze, settle and delegation state but keeps it
       pinOrderKey: "a0",
       activeOrderKey: "a1",
       autoSettleDisabledAt: snoozedAt,
+      pipelineWatches: [
+        {
+          id: "watch-1",
+          description: "Watching pipeline #7 in acme/infra",
+          url: null,
+          host: "gitlab.example.com",
+          repository: "acme/infra",
+          pipelineId: 7,
+          commit: null,
+          startedAt: "2026-07-24T09:00:00.000Z",
+          failedJobs: [],
+          wakes: 0,
+        },
+      ],
       delegatedFrom: {
         environmentId: EnvironmentId.make("linked-environment"),
         threadId: ThreadId.make("linked-parent"),
@@ -204,6 +218,7 @@ it.effect("resets a fork's pin, snooze, settle and delegation state but keeps it
     assert.isUndefined(result.targetThread.pullRequests?.[0]?.watch);
     assert.isUndefined(result.targetThread.pullRequests?.[0]?.endedWatch);
     assert.isUndefined(result.targetThread.delegatedFrom);
+    assert.isUndefined(result.targetThread.pipelineWatches);
     assert.isUndefined(result.targetThread.handoff);
     assert.equal(result.targetThread.historyOrigin, "v1_import");
     assert.deepEqual(result.targetThread.linkOrigin, linkOrigin);

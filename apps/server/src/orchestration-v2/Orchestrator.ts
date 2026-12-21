@@ -812,6 +812,7 @@ function commandThreadId(command: OrchestrationV2ServerCommand): ThreadId {
     case "thread.pull-request-link.sync":
     case "thread.issue.link":
     case "thread.issue.unlink":
+    case "thread.pipeline-watch.sync":
     case "thread.pull-request.watch":
     case "thread.pull-request-watch.sync":
     case "thread.pull-request-watch.checks-reopen":
@@ -5317,6 +5318,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           | "thread.pull-request-link.sync"
           | "thread.issue.link"
           | "thread.issue.unlink"
+          | "thread.pipeline-watch.sync"
           | "thread.pull-request.watch"
           | "thread.pull-request-watch.sync"
           | "thread.pull-request-watch.checks-reopen"
@@ -5358,9 +5360,10 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         threadId: command.threadId,
       });
     }
+    const addsPipelineWatch =
+      command.type === "thread.pipeline-watch.sync" && command.change === "add";
     if (
-      command.type === "thread.pull-request.watch" &&
-      command.watching &&
+      ((command.type === "thread.pull-request.watch" && command.watching) || addsPipelineWatch) &&
       (thread.settledOverride === "settled" ||
         thread.settledAt !== null ||
         thread.archivedAt !== null)
@@ -5368,7 +5371,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       return yield* new OrchestratorDispatchError({
         commandId: command.commandId,
         commandType: command.type,
-        cause: `Thread ${command.threadId} is settled or archived and cannot watch pull requests.`,
+        cause: `Thread ${command.threadId} is settled or archived and cannot watch ${addsPipelineWatch ? "pipelines" : "pull requests"}.`,
       });
     }
     // Child tasks report to their parent, which owns PR monitoring; child watches would cause unrelated wakes.
@@ -5385,9 +5388,10 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     }
     // Agent watches use the latest executed run to catch calls racing Stop; users can still watch.
     if (
-      command.type === "thread.pull-request.watch" &&
-      command.watching &&
-      command.link?.source === "agent"
+      addsPipelineWatch ||
+      (command.type === "thread.pull-request.watch" &&
+        command.watching &&
+        command.link?.source === "agent")
     ) {
       const { runs } = yield* projectionStore
         .getThreadRecords(command.threadId, ["runs"], {
@@ -6056,6 +6060,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
             titleRegeneration: null,
             guestShare: null,
             pullRequests: thread.pullRequests?.map((link) => withPullRequestWatch(link, undefined)),
+            pipelineWatches: thread.pipelineWatches && [],
             updatedAt: now,
           };
         case "thread.unarchive":
@@ -6073,6 +6078,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
               ? { ...thread.limitRecovery, autoResume: false, snooze: false }
               : thread.limitRecovery,
             pullRequests: thread.pullRequests?.map((link) => withPullRequestWatch(link, undefined)),
+            pipelineWatches: thread.pipelineWatches && [],
             // A settled group origin keeps anchoring its group by its reopen time, unless a later
             // drag placed it instead: then the reopen time would lift the group above that drop.
             unsettledAt: thread.activeOrderKey == null ? (thread.unsettledAt ?? null) : null,
@@ -6473,6 +6479,24 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           });
           return changed ? { ...thread, pullRequests } : thread;
         }
+        case "thread.pipeline-watch.sync":
+          return {
+            ...thread,
+            pipelineWatches:
+              command.change === "add"
+                ? [
+                    ...(thread.pipelineWatches ?? []).filter(({ id }) => id !== command.watch.id),
+                    command.watch,
+                  ]
+                : (thread.pipelineWatches ?? []).flatMap((watch) =>
+                    watch.id !== command.watch.id
+                      ? [watch]
+                      : command.change === "update"
+                        ? [command.watch]
+                        : [],
+                  ),
+            updatedAt: command.change === "add" ? now : thread.updatedAt,
+          };
         case "thread.pull-request.watch":
         case "thread.pull-request-watch.sync": {
           const key = normalizeThreadPullRequestKey(command);
@@ -6736,6 +6760,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         case "thread.pull-request.watch":
         case "thread.pull-request.sync":
           return "thread.pull-request-synced" as const;
+        case "thread.pipeline-watch.sync":
+          return "thread.pipeline-watch-synced" as const;
         case "thread.issue.link":
         case "thread.issue.unlink":
           return "thread.issue-synced" as const;
@@ -12261,6 +12287,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         payload: {
           ...rest,
           ...(command.handoff === null ? {} : { handoff: command.handoff }),
+          // Nothing polls for a thread that left, so it would show the watch forever.
+          pipelineWatches: next === "departed" ? [] : rest.pipelineWatches,
           updatedAt: now,
         },
       });
@@ -15900,21 +15928,32 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       });
     }
     const pullRequests = thread.pullRequests ?? [];
+    let stopped = thread;
     if (pullRequests.some((link) => link.watch !== undefined)) {
       const stoppedAt = DateTime.formatIso(input.now);
+      stopped = {
+        ...thread,
+        pullRequests: pullRequests.map((link) =>
+          link.watch === undefined
+            ? link
+            : withPullRequestWatch({ ...link, watch: { ...link.watch, stoppedAt } }, undefined),
+        ),
+      };
       yield* emitEvent({
         type: "thread.pull-request-synced",
         threadId: thread.id,
         providerInstanceId: thread.providerInstanceId,
         occurredAt: input.now,
-        payload: {
-          ...thread,
-          pullRequests: pullRequests.map((link) =>
-            link.watch === undefined
-              ? link
-              : withPullRequestWatch({ ...link, watch: { ...link.watch, stoppedAt } }, undefined),
-          ),
-        },
+        payload: stopped,
+      });
+    }
+    if (thread.pipelineWatches?.length) {
+      yield* emitEvent({
+        type: "thread.pipeline-watch-synced",
+        threadId: thread.id,
+        providerInstanceId: thread.providerInstanceId,
+        occurredAt: input.now,
+        payload: { ...stopped, pipelineWatches: [] },
       });
     }
     const cohortRunIds = new Set(input.cohortRunIds);
@@ -18916,6 +18955,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       case "thread.pull-request-link.sync":
       case "thread.issue.link":
       case "thread.issue.unlink":
+      case "thread.pipeline-watch.sync":
       case "thread.pull-request.watch":
       case "thread.pull-request.sync":
       case "thread.title.regeneration.complete":

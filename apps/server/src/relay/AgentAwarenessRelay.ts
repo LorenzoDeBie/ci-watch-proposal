@@ -91,6 +91,7 @@ function shouldPublishAgentAwarenessEvent(
     case "thread.pull-request-link-updated":
     case "thread.pull-request-synced":
     case "thread.issue-synced":
+    case "thread.pipeline-watch-synced":
     case "thread.settled":
     case "thread.model-selection-updated":
     case "thread.provider-switched":

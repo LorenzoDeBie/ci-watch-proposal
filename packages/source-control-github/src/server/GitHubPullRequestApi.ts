@@ -79,6 +79,8 @@ import {
   type RepositoryMergeMethods,
 } from "./pullRequestReads.graphql.ts";
 import { PullRequestReviewsGraphQLGroup } from "./pullRequestReviews.graphql.ts";
+import { toCommitPipeline, toWorkflowRunPipeline } from "./gitHubPipelineJson.ts";
+import { PipelinesGraphQLGroup } from "./pipelines.graphql.ts";
 import * as SourceControlHost from "@t3tools/source-control-core/server/SourceControlHost";
 import * as SourceControlRateLimit from "@t3tools/source-control-core/server/SourceControlRateLimit";
 import {
@@ -159,6 +161,8 @@ import {
   type ProviderCheckReference,
   type ProviderCheckRerun,
   type ProviderListCursor,
+  type ProviderPipeline,
+  type ProviderPipelineSelector,
 } from "@t3tools/source-control-core/server/PullRequestProvider";
 
 export class GitHubPullRequestReadError extends Schema.TaggedError<GitHubPullRequestReadError>()(
@@ -688,6 +692,14 @@ export class GitHubPullRequestApi extends Context.Service<
       readonly host: string;
       readonly number: number;
     }) => Effect.Effect<GitHubPullRequestCore, GitHubPullRequestApiError>;
+
+    /** Null while no workflow run matches. */
+    readonly getPipeline: (input: {
+      readonly cwd: string;
+      readonly repository: string;
+      readonly host: string;
+      readonly pipeline: ProviderPipelineSelector;
+    }) => Effect.Effect<ProviderPipeline | null, GitHubPullRequestApiError>;
 
     readonly getPullRequestPreview: (input: {
       readonly cwd: string;
@@ -1230,6 +1242,7 @@ const PullRequestGraphQLGroup = GraphQLGroup.merge(
   PullRequestReadsGraphQLGroup,
   PullRequestReviewsGraphQLGroup,
   PullRequestMutationsGraphQLGroup,
+  PipelinesGraphQLGroup,
 ).middleware(GitHubGraphQlClient.GitHubGraphQlAuth);
 
 interface RestReadInput<A> {
@@ -2505,6 +2518,25 @@ export const make = Effect.gen(function* () {
           );
       },
     ),
+    getPipeline: Effect.fn("GitHubPullRequestApi.getPipeline")(function (input) {
+      const { owner, name } = parseRepositorySelector(input.repository);
+      const repositoryUrl = `https://${input.host}/${owner}/${name}`;
+      const read = graphql({ ...input, operation: "getPipeline" });
+      const { pipeline } = input;
+      return "id" in pipeline
+        ? client
+            .WorkflowRunByUrl({ url: `${repositoryUrl}/actions/runs/${pipeline.id}` })
+            .pipe(read, Effect.map(toWorkflowRunPipeline))
+        : client.CommitWorkflowRuns({ owner, name, oid: pipeline.sha }).pipe(
+            read,
+            Effect.map((result) =>
+              toCommitPipeline(result, {
+                ...pipeline,
+                commitUrl: `${repositoryUrl}/commit/${pipeline.sha}`,
+              }),
+            ),
+          );
+    }),
     listWorkflowRunsRequiringApproval,
     listUnfinishedWorkflowRuns: Effect.fn("GitHubPullRequestApi.listUnfinishedWorkflowRuns")(
       function (input) {

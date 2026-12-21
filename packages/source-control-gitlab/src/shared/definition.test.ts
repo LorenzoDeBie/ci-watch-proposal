@@ -83,6 +83,32 @@ describe("GitLab change request URLs", () => {
   });
 });
 
+describe("GitLab pipeline URLs", () => {
+  it("reads a pipeline on any host, nested groups and all", () => {
+    expect(
+      definition.parsePipelineUrl?.(
+        new URL("https://gitlab.example.com:8443/Acme/Infra/Live/-/pipelines/4821"),
+      ),
+    ).toEqual({
+      host: "gitlab.example.com",
+      repository: "acme/infra/live",
+      id: 4821,
+      authority: "gitlab.example.com:8443",
+    });
+    expect(
+      definition.parsePipelineUrl?.(
+        new URL("https://gitlab.example.com/acme/infra/-/pipelines/4821/failures"),
+      )?.id,
+    ).toBe(4821);
+    for (const url of [
+      "https://gitlab.example.com/acme/infra/-/pipelines",
+      "https://gitlab.example.com/groups/acme/-/pipelines/1",
+    ]) {
+      expect(definition.parsePipelineUrl?.(new URL(url))).toBeNull();
+    }
+  });
+});
+
 describe("GitLab remotes", () => {
   const recognize = (url: string) => recognizeRemoteWith(definition, url);
 

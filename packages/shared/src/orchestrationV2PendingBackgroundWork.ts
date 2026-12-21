@@ -5,6 +5,7 @@ import type {
   OrchestrationV2ThreadShell,
   OrchestrationV2TurnItem,
   ThreadId,
+  ThreadPipelineWatch,
   ThreadPullRequestLink,
 } from "@t3tools/contracts";
 import { isOrchestrationV2WorkActive, RunId } from "@t3tools/contracts";
@@ -296,6 +297,7 @@ export function derivePendingBackgroundWork(input: {
   /** Excludes rolled-back runs; optional only when the caller already filtered them, as SQL shell reads do. */
   readonly runs?: ReadonlyArray<PendingBackgroundWorkRun>;
   readonly pullRequests?: ReadonlyArray<PendingBackgroundWorkPullRequest> | undefined;
+  readonly pipelineWatches?: ReadonlyArray<ThreadPipelineWatch> | undefined;
 }): ReadonlyArray<PendingBackgroundWorkTask> {
   const hasActiveRun =
     input.hasActiveRun ??
@@ -308,7 +310,7 @@ export function derivePendingBackgroundWork(input: {
   }
   // A rewind leaves the thread's pull request watches in place.
   if (input.latestRun == null || input.latestRun.status === "rolled_back") {
-    return pullRequestWatchTasks(input.pullRequests);
+    return watchTasks(input);
   }
   if (!isLatestRunSettledForBackgroundWait(input.latestRun)) {
     return [];
@@ -380,7 +382,7 @@ export function derivePendingBackgroundWork(input: {
     }
   }
 
-  for (const task of pullRequestWatchTasks(input.pullRequests)) byTaskId.set(task.taskId, task);
+  for (const task of watchTasks(input)) byTaskId.set(task.taskId, task);
 
   // Follow-up tasks can share a child thread; the pending list counts agents, not messages.
   const childKeys = new Set<string>();
@@ -455,6 +457,23 @@ export function pullRequestWatchTaskId(
   link: Pick<ThreadPullRequestLink, "host" | "repository" | "number">,
 ) {
   return `${PULL_REQUEST_WATCH_TASK_ID}${link.host.toLowerCase()}/${link.repository.toLowerCase()}#${link.number}`;
+}
+
+function watchTasks(input: {
+  readonly pullRequests?: ReadonlyArray<PendingBackgroundWorkPullRequest> | undefined;
+  readonly pipelineWatches?: ReadonlyArray<ThreadPipelineWatch> | undefined;
+}): Array<PendingBackgroundWorkTask> {
+  return [
+    ...pullRequestWatchTasks(input.pullRequests),
+    ...(input.pipelineWatches ?? []).map((watch) => ({
+      taskId: `pipeline-watch:${watch.id}`,
+      description: watch.description,
+      ...(watch.url === null ? {} : { url: watch.url }),
+      kind: "monitor" as const,
+      // The watch ends when nothing more runs by itself, so until then the thread waits on it.
+      awaited: true as const,
+    })),
+  ];
 }
 
 function pullRequestWatchTasks(
